@@ -16,21 +16,19 @@ def main():
         api_key=api_key,
     )
 
+
     parser = argparse.ArgumentParser(description="Chatbot")
     parser.add_argument("user_prompt", type=str, help="User prompt")
     args = parser.parse_args()
 
-    
+    messages: list[dict[str, str]] = [
+        {
+            "role": "user",
+            "content": args.user_prompt
+        },
+    ]
 
-    completion = client.chat.completions.create(
-        model="openrouter/free",
-        messages=[
-            {
-                "role": "user",
-                "content": args.user_prompt
-            }
-        ]
-    )
+    completion = generate_content(client, messages)
 
     if completion.usage is None:
         raise RuntimeError("Usage metadata not found in the response")
@@ -40,6 +38,12 @@ def main():
     print(f"Response tokens: {completion.usage.completion_tokens}")
     print(f"Response: {completion.choices[0].message.content}")
 
+def generate_content(client, messages):
+    completion = client.chat.completions.create(
+        model="openrouter/free",
+        messages=messages, # type: ignore
+    )
+    return completion
 
 if __name__ == "__main__":
     main()
