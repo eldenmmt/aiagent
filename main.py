@@ -37,34 +37,43 @@ def main():
         },
     ]
 
-    completion = generate_content(client, messages)
+    for _ in range(20):
+        completion = generate_content(client, messages)
 
-    if completion.usage is None:
-        raise RuntimeError("Usage metadata not found in the response")
-    
-    if args.verbose:
-        print(f"User prompt: {args.user_prompt}")
-        print(f"Prompt tokens: {completion.usage.prompt_tokens}")
-        print(f"Response tokens: {completion.usage.completion_tokens}")
+        if completion.usage is None:
+            raise RuntimeError("Usage metadata not found in the response")
         
-    print(f"Response: {completion.choices[0].message.content}")
+        if args.verbose:
+            print(f"User prompt: {args.user_prompt}")
+            print(f"Prompt tokens: {completion.usage.prompt_tokens}")
+            print(f"Response tokens: {completion.usage.completion_tokens}")
 
-    message = completion.choices[0].message
+        message = completion.choices[0].message
 
-    if message.tool_calls:
-        for tool_call in message.tool_calls:
-            result_message = call_function(tool_call, verbose=args.verbose)
+        messages.append(message) # type: ignore
 
-            if not result_message.get("content"):
-                raise RuntimeError("Function execution returned empty content")
-            
-            if args.verbose:
-                print(f"-> {result_message['content']}")
+        if message.tool_calls:
+            for tool_call in message.tool_calls:
+                result_message = call_function(tool_call, verbose=args.verbose)
+
+                if not result_message.get("content"):
+                    raise RuntimeError("Function execution returned empty content")
+                
+                messages.append(result_message)
+
+                if args.verbose:
+                    print(f"-> {result_message['content']}")
+        else:
+            if message.content:
+                print(message.content)
+            return
+    print("Error: Agent exceeded maximum iterations without a final response.")
+    exit(1)
 
 def generate_content(client, messages):
     completion = client.chat.completions.create(
         model="openrouter/free",
-        messages=messages, # type: ignore
+        messages=messages,
         tools=available_functions,
     )
     return completion
