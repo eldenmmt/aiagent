@@ -47,8 +47,6 @@ def run_python_file(
                     output_parts.append(f"STDERR:\n{result.stderr}")
 
             return "\n".join(output_parts).strip()
-            
-
 
         except Exception as e:
             return f"Error: executing Python file: {e}"

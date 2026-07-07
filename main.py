@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 from openai import OpenAI
 import argparse
+from prompts import system_prompt
 
 def main():
     print("Hello from aiagent!")
@@ -23,6 +24,10 @@ def main():
     args = parser.parse_args()
 
     messages: list[dict[str, str]] = [
+        {
+            "role": "system",
+            "content": system_prompt
+        },
         {
             "role": "user",
             "content": args.user_prompt
