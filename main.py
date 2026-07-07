@@ -6,6 +6,7 @@ from prompts import system_prompt
 from functions.call_function import available_functions
 import json
 
+from functions.call_function import call_function
 def main():
     print("Hello from aiagent!")
 
@@ -52,9 +53,13 @@ def main():
 
     if message.tool_calls:
         for tool_call in message.tool_calls:
-            function_args = json.loads(tool_call.function.arguments or "{}") # type: ignore
-            print(f"Calling function: {tool_call.function.name}({function_args})") # type: ignore
+            result_message = call_function(tool_call, verbose=args.verbose)
 
+            if not result_message.get("content"):
+                raise RuntimeError("Function execution returned empty content")
+            
+            if args.verbose:
+                print(f"-> {result_message['content']}")
 
 def generate_content(client, messages):
     completion = client.chat.completions.create(
