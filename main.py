@@ -3,6 +3,8 @@ from dotenv import load_dotenv
 from openai import OpenAI
 import argparse
 from prompts import system_prompt
+from functions.call_function import available_functions
+import json
 
 def main():
     print("Hello from aiagent!")
@@ -46,10 +48,19 @@ def main():
         
     print(f"Response: {completion.choices[0].message.content}")
 
+    message = completion.choices[0].message
+
+    if message.tool_calls:
+        for tool_call in message.tool_calls:
+            function_args = json.loads(tool_call.function.arguments or "{}") # type: ignore
+            print(f"Calling function: {tool_call.function.name}({function_args})") # type: ignore
+
+
 def generate_content(client, messages):
     completion = client.chat.completions.create(
         model="openrouter/free",
         messages=messages, # type: ignore
+        tools=available_functions,
     )
     return completion
 
